@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "BrainDump": {
+      "title": "BrainDump",
+      "description": "Structured productivity output from a Voice-to-Action Brain Dump including tasks, calendar reminders, and a 3-bullet journal summary.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Concise title summarizing the brain dump."
+        },
+        "transcript": {
+          "type": "string",
+          "description": "Summary or transcript of the recorded voice rant."
+        },
+        "todos": {
+          "type": "array",
+          "description": "Actionable to-do items with completion flags."
+        },
+        "reminders": {
+          "type": "array",
+          "description": "Extracted calendar reminders with suggested time and notes."
+        },
+        "journalBullets": {
+          "type": "array",
+          "description": "3-bullet reflective journal entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "title", "transcript", "todos", "reminders", "journalBullets", "createdAt", "updatedAt"]
+    },
+    "FridgeRecipeSet": {
+      "title": "FridgeRecipeSet",
+      "description": "Identified ingredients and 3 realistic recipes generated from a fridge or pantry photo.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "detectedIngredients": {
+          "type": "array",
+          "description": "Ingredients spotted in the photo."
+        },
+        "recipes": {
+          "type": "array",
+          "description": "3 recipes with cooking time, steps, and missing-item swaps."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the user bookmarked this recipe batch."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "detectedIngredients", "recipes", "favorite", "createdAt", "updatedAt"]
+    },
+    "StudyDeck": {
+      "title": "StudyDeck",
+      "description": "Flashcards and 5-question multiple-choice quiz generated from pasted notes or a textbook photo.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Topic title for the study deck."
+        },
+        "sourceSummary": {
+          "type": "string",
+          "description": "Brief summary of the source notes or textbook page."
+        },
+        "flashcards": {
+          "type": "array",
+          "description": "Quick review flashcards with front and back text."
+        },
+        "quizQuestions": {
+          "type": "array",
+          "description": "5 multiple-choice questions with 4 options, correctIndex, and explanation."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest quiz score achieved."
+        },
+        "attempts": {
+          "type": "integer",
+          "description": "Total completed quiz attempts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "title", "sourceSummary", "flashcards", "quizQuestions", "bestScore", "attempts", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/brainDumps/{dumpId}": {
+      "schema": { "$ref": "#/entities/BrainDump" },
+      "description": "User-owned Voice-to-Action Brain Dump entries."
+    },
+    "/users/{userId}/fridgeRecipes/{recipeSetId}": {
+      "schema": { "$ref": "#/entities/FridgeRecipeSet" },
+      "description": "User-owned Fridge-to-Recipe Snapper sessions."
+    },
+    "/users/{userId}/studyDecks/{deckId}": {
+      "schema": { "$ref": "#/entities/StudyDeck" },
+      "description": "User-owned Study Quiz Generator decks."
+    }
+  }
+}

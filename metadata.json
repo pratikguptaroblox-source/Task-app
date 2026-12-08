@@ -1,0 +1,6 @@
+{
+  "name": "DailySpark",
+  "description": "AI productivity suite with Voice-to-Action Brain Dump, Fridge-to-Recipe Snapper, and Study Quiz Generator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

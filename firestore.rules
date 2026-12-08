@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBrainDump(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.transcript is string && data.transcript.size() <= 6000 &&
+             data.todos is list && data.todos.size() <= 20 &&
+             (data.todos.size() == 0 || data.todos[0] is map) &&
+             data.reminders is list && data.reminders.size() <= 15 &&
+             (data.reminders.size() == 0 || data.reminders[0] is map) &&
+             data.journalBullets is list && data.journalBullets.size() <= 5 &&
+             (data.journalBullets.size() == 0 || data.journalBullets[0] is string);
+    }
+
+    function isValidFridgeRecipeSet(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.detectedIngredients is list && data.detectedIngredients.size() <= 40 &&
+             (data.detectedIngredients.size() == 0 || data.detectedIngredients[0] is string) &&
+             data.recipes is list && data.recipes.size() >= 1 && data.recipes.size() <= 5 &&
+             data.recipes[0] is map &&
+             data.favorite is bool;
+    }
+
+    function isValidStudyDeck(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.sourceSummary is string && data.sourceSummary.size() <= 1000 &&
+             data.flashcards is list && data.flashcards.size() <= 25 &&
+             (data.flashcards.size() == 0 || data.flashcards[0] is map) &&
+             data.quizQuestions is list && data.quizQuestions.size() >= 1 && data.quizQuestions.size() <= 10 &&
+             data.quizQuestions[0] is map &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 10 &&
+             data.attempts is int && data.attempts >= 0 && data.attempts <= 100000;
+    }
+
+    match /users/{userId}/brainDumps/{dumpId} {
+      allow get: if isOwner(userId) && isValidId(dumpId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(dumpId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'title', 'transcript', 'todos', 'reminders', 'journalBullets', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'transcript', 'todos', 'reminders', 'journalBullets', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidBrainDump(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(dumpId) &&
+                       isValidBrainDump(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['todos', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'todos', 'reminders', 'journalBullets', 'updatedAt'])
+                       );
+      allow delete: if isOwner(userId) && isValidId(dumpId);
+    }
+
+    match /users/{userId}/fridgeRecipes/{recipeSetId} {
+      allow get: if isOwner(userId) && isValidId(recipeSetId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(recipeSetId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'detectedIngredients', 'recipes', 'favorite', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'detectedIngredients', 'recipes', 'favorite', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidFridgeRecipeSet(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(recipeSetId) &&
+                       isValidFridgeRecipeSet(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(recipeSetId);
+    }
+
+    match /users/{userId}/studyDecks/{deckId} {
+      allow get: if isOwner(userId) && isValidId(deckId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(deckId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'title', 'sourceSummary', 'flashcards', 'quizQuestions', 'bestScore', 'attempts', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'sourceSummary', 'flashcards', 'quizQuestions', 'bestScore', 'attempts', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidStudyDeck(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(deckId) &&
+                       isValidStudyDeck(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['bestScore', 'attempts', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(deckId);
+    }
+  }
+}
